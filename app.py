@@ -3,6 +3,7 @@ from pathlib import Path
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field, field_validator
 from retrieval import VectorIndex
+from generation import generate
 
 app = FastAPI(title="Synthetic document assistant")
 index = VectorIndex(json.loads((Path(__file__).parent / "documents/seed.json").read_text()))
@@ -49,4 +50,4 @@ def search(query: Query):
 
 @app.post("/answer")
 def answer(query: Query):
-    return index.answer(query.question)
+    return generate(query.question, index.search(query.question), index.answer(query.question))

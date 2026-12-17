@@ -2,7 +2,7 @@ FROM python:3.12-slim
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app.py retrieval.py generation.py ./
+COPY app.py retrieval.py generation.py pdf_ingest.py ./
 COPY documents ./documents
 RUN useradd --system --uid 10001 assistant
 USER 10001

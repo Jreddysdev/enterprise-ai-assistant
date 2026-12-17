@@ -40,3 +40,20 @@ jobs:
           curl -fsS -H 'Content-Type: application/json' -d '{"question":"Prometheus token role"}' http://127.0.0.1:8089/api/answer | python3 -c 'import json,sys; x=json.load(sys.stdin); assert not x["abstained"] and any(c["source"]=="monitoring" for c in x["citations"])'
       - if: always()
         run: docker compose down -v
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: docker compose up -d --build
+      - run: |
+          for i in {1..60}; do curl -fsS http://127.0.0.1:8089/api/health && exit 0; sleep 2; done
+          exit 1
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium && npm run e2e
+        working-directory: frontend
+      - run: python3 scripts/evaluate.py
+      - if: always()
+        run: docker compose down -v

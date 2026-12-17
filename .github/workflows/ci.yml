@@ -1,0 +1,42 @@
+name: Assistant validation
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  evaluation:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r requirements-dev.txt
+      - run: python -m pytest -v
+  frontend:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund && npm run build
+        working-directory: frontend
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - name: Verify frontend proxy and cited answer
+        run: |
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:8089/api/health; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:8089/ | grep -q 'Document assistant'
+          curl -fsS -H 'Content-Type: application/json' -d '{"question":"Prometheus token role"}' http://127.0.0.1:8089/api/answer | python3 -c 'import json,sys; x=json.load(sys.stdin); assert not x["abstained"] and any(c["source"]=="monitoring" for c in x["citations"])'
+      - if: always()
+        run: docker compose down -v

@@ -1,0 +1,20 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.neural
+    environment:
+      RETRIEVAL_MODE: neural
+      QDRANT_URL: http://qdrant:6333
+    depends_on:
+      qdrant:
+        condition: service_started
+    volumes:
+      - embedding-cache:/home/assistant/.cache
+  qdrant:
+    image: qdrant/qdrant:v1.13.4
+    volumes:
+      - vectors:/qdrant/storage
+volumes:
+  vectors:
+  embedding-cache:

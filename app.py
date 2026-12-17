@@ -1,24 +1,52 @@
-from fastapi import FastAPI
-from pydantic import BaseModel, Field
-import re
+import json
+from pathlib import Path
+from fastapi import FastAPI, HTTPException
+from pydantic import BaseModel, Field, field_validator
+from retrieval import VectorIndex
 
-app = FastAPI(title="Synthetic document retrieval lab")
-DOCUMENTS = {
-    "verification": "Synthetic requests must use a DEMO reference and indicate document presence.",
-    "incident": "Check service health, inspect error metrics, and record incident findings.",
-    "deployment": "Validate manifests and test the service before a rolling deployment.",
-}
+app = FastAPI(title="Synthetic document assistant")
+index = VectorIndex(json.loads((Path(__file__).parent / "documents/seed.json").read_text()))
 
 class Query(BaseModel):
     question: str = Field(min_length=1, max_length=500)
 
-def retrieve(question: str):
-    terms = set(re.findall(r"\w+", question.lower()))
-    scores = [(len(terms & set(re.findall(r"\w+", text.lower()))), key, text)
-              for key, text in DOCUMENTS.items()]
-    return [{"source": key, "excerpt": text, "score": score}
-            for score, key, text in sorted(scores, reverse=True) if score > 0][:2]
+    @field_validator("question")
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip():
+            raise ValueError("Question cannot be blank")
+        return value.strip()
+
+class Document(BaseModel):
+    id: str = Field(pattern=r"^[a-z0-9][a-z0-9-]{0,63}$")
+    title: str = Field(min_length=1, max_length=120)
+    text: str = Field(min_length=1, max_length=20000)
+
+    @field_validator("title", "text")
+    @classmethod
+    def nonblank(cls, value):
+        if not value.strip():
+            raise ValueError("Document fields cannot be blank")
+        return value.strip()
+
+@app.get("/health")
+def health():
+    return {"status": "UP"}
+
+@app.post("/documents", status_code=201)
+def ingest(document: Document):
+    try:
+        index.ingest(document.model_dump())
+    except ValueError as e:
+        raise HTTPException(409, str(e))
+    except OverflowError as e:
+        raise HTTPException(422, str(e))
+    return {"id": document.id, "status": "indexed"}
 
 @app.post("/search")
 def search(query: Query):
-    return {"matches": retrieve(query.question), "method": "lexical baseline"}
+    return {"matches": index.search(query.question), "method": "tf-idf cosine similarity"}
+
+@app.post("/answer")
+def answer(query: Query):
+    return index.answer(query.question)

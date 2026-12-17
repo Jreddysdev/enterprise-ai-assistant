@@ -37,4 +37,12 @@ def test_invalid_model_citation(monkeypatch):
     monkeypatch.setenv("ANSWER_MODE","ollama")
     monkeypatch.setattr(generation,"urlopen",lambda *a,**k:io.BytesIO(json.dumps({"response":json.dumps({"answer":"invented [99]","abstained":False})}).encode()))
     fallback={"method":"extractive"}
-    assert generation.generate("policy",[{"excerpt":"policy"}],fallback)==fallback
+    assert generation.generate("policy",[{"excerpt":"policy"}],fallback)["fallback_reason"]=="invalid_citation_indices"
+
+def test_structured_citations(monkeypatch):
+    monkeypatch.setenv("ANSWER_MODE","ollama")
+    monkeypatch.setattr(generation,"urlopen",lambda *a,**k:io.BytesIO(json.dumps({"response":json.dumps({"answer":"Seven days.","abstained":False,"citations":[2]})}).encode()))
+    result=generation.generate("retention",[{"excerpt":"unrelated"},{"excerpt":"Seven days."}],{})
+    assert result["answer"]=="Seven days. [2]"
+    assert result["citations"]==[{"excerpt":"Seven days.","citation":2}]
+    assert result["method"]=="local-generative"

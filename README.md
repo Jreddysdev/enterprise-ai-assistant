@@ -23,7 +23,7 @@ ANSWER_MODE=ollama docker compose --profile local-model up -d --build
 Model weights are downloaded, not sent to a paid API. Default extractive mode requires no model download. Use only trusted local configuration and synthetic documents.
 
 ## API contract
-GET /health; POST /documents (id, title, text); POST /search and POST /answer (question). Duplicate document IDs return 409; invalid fields return 422. Ingestion is bounded to 100 documents and 20,000 characters per document. The index lives in process memory, so newly ingested documents disappear on restart. Run a single worker. This is a local lab, not a multi-tenant production service; no authentication, persistent vector database, semantic neural embeddings or document file parsing is implemented.
+GET /health; POST /documents (id, title, text); POST /search and POST /answer (question). Duplicate document IDs return 409; invalid fields return 422. Ingestion is bounded to 100 documents and 20,000 characters per document. The index lives in process memory, so newly ingested documents disappear on restart. Run a single worker. This is a local lab, not a multi-tenant production service; no authentication is implemented. The optional neural configuration adds persistent Qdrant storage; the default TF-IDF mode remains in-memory.
 
 ## Validation
 ```bash
@@ -33,4 +33,11 @@ cd frontend
 npm install
 npm run build
 ```
-CI tests retrieval ranking, citation grounding for extractive answers, abstention, ingestion, invalid inputs and unavailable local model fallback, plus React compilation and Docker proxy smoke checks. The optional generative model is not downloaded or exercised by CI. Results must be verified in GitHub Actions before claiming success. No AWS resources are provisioned.
+CI tests retrieval ranking, citation grounding for extractive answers, abstention, ingestion, invalid inputs and unavailable local model fallback, plus React compilation and Docker proxy smoke checks. The default CI does not download a model; a separate manual Local model validation workflow exercises actual local inference. Results must be verified in GitHub Actions before claiming success. No AWS resources are provisioned.
+
+## Neural retrieval and PDF ingestion
+Run docker compose -f compose.yml -f compose.neural.yml up -d --build to enable CPU MiniLM 384-dimensional embeddings and Qdrant cosine search. Model weights download on first startup. The Qdrant volume persists documents across API restarts; deleting volumes deletes the index. Use one API worker. For local generation add --profile local-model, pull qwen2.5:1.5b in the Ollama container, and set ANSWER_MODE=ollama. The manual Local model validation workflow checks actual generation (not fallback) and persistence. No paid APIs are used.
+
+POST /documents/pdf accepts multipart id, title and file. Text PDFs only, 2 MB, 20 pages and 20,000 extracted characters maximum; no OCR or page-level citations. Use synthetic trusted files only. The local lab has no upload sandbox or production authentication.
+
+The evaluation script reports recall@3, reciprocal rank mean, expected-source citation rate, unknown-question abstention and per-case elapsed time on five synthetic questions. Citation presence is not semantic entailment. The optional generation guard blocks a few obvious injection patterns and invalid citation indices; it is not a comprehensive security boundary. Browser tests exercise question answering and text ingestion through the real Docker frontend. Run npm run e2e in frontend after installing Chromium with npx playwright install chromium.

@@ -1,0 +1,12 @@
+{
+  "api_restart_persistence": true,
+  "matches": [
+    {
+      "source": "persistence",
+      "title": "Synthetic travel policy",
+      "chunk": 1,
+      "excerpt": "Travel reimbursement ceiling is 42 credits.",
+      "score": 0.74439
+    }
+  ]
+}

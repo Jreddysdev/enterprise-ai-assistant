@@ -1,0 +1,18 @@
+services:
+  api:
+    build: .
+    environment:
+      ANSWER_MODE: ${ANSWER_MODE:-extractive}
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+    ports: ["127.0.0.1:8000:8000"]
+  web:
+    build: ./frontend
+    depends_on: [api]
+    ports: ["127.0.0.1:8089:80"]
+  ollama:
+    profiles: ["local-model"]
+    image: ollama/ollama:0.12.6
+    volumes: ["models:/root/.ollama"]
+volumes:
+  models:

@@ -1,0 +1,41 @@
+name: Local model validation
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  neural:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ANSWER_MODE: ollama
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f compose.yml -f compose.neural.yml --profile local-model up -d qdrant ollama
+      - run: docker compose exec -T ollama ollama pull qwen2.5:1.5b
+      - run: docker compose -f compose.yml -f compose.neural.yml --profile local-model up -d --build api
+      - run: |
+          for i in {1..180}; do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 5; done
+          exit 1
+      - name: Evaluate real local inference
+        env:
+          REQUIRE_GENERATIVE: "1"
+        run: |
+          set -o pipefail
+          python3 scripts/evaluate.py | tee evaluation.json
+      - name: Verify persistence across API restart
+        run: |
+          curl -fsS -H 'Content-Type: application/json' -d '{"id":"persistence","title":"Synthetic travel policy","text":"Travel reimbursement ceiling is 42 credits."}' http://127.0.0.1:8000/documents
+          docker compose -f compose.yml -f compose.neural.yml --profile local-model restart api
+          for i in {1..180}; do
+            if curl -fsS http://127.0.0.1:8000/health; then break; fi
+            sleep 5
+          done
+          curl -fsS -H 'Content-Type: application/json' -d '{"question":"Travel reimbursement ceiling"}' http://127.0.0.1:8000/search | python3 -c 'import json,sys; assert json.load(sys.stdin)["matches"][0]["source"]=="persistence"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-model-evaluation
+          path: evaluation.json
+      - if: always()
+        run: docker compose -f compose.yml -f compose.neural.yml --profile local-model down -v

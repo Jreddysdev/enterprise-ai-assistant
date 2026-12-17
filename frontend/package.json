@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build"
+    "build": "vite build",
+    "e2e": "playwright test e2e"
   },
   "dependencies": {
     "react": "19.1.1",
     "react-dom": "19.1.1"
   },
   "devDependencies": {
-    "vite": "7.1.12"
+    "vite": "7.1.12",
+    "@playwright/test": "1.51.1"
   }
 }

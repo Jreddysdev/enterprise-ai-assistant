@@ -17,7 +17,8 @@ jobs:
       - run: docker compose -f compose.yml -f compose.neural.yml --profile local-model up -d qdrant ollama
       - run: docker compose -f compose.yml -f compose.neural.yml --profile local-model exec -T ollama ollama pull qwen2.5:1.5b
       - run: docker compose -f compose.yml -f compose.neural.yml --profile local-model up -d --build api
-      - run: |
+      - id: ready
+        run: |
           for i in {1..180}; do curl -fsS http://127.0.0.1:8000/health && exit 0; sleep 5; done
           exit 1
       - name: Evaluate real local inference
@@ -27,6 +28,7 @@ jobs:
           set -o pipefail
           python3 scripts/evaluate.py | tee evaluation.json
       - name: Verify persistence across API restart
+        if: ${{ !cancelled() && steps.ready.outcome == 'success' }}
         run: |
           curl -fsS -H 'Content-Type: application/json' -d '{"id":"persistence","title":"Synthetic travel policy","text":"Travel reimbursement ceiling is 42 credits."}' http://127.0.0.1:8000/documents
           docker compose -f compose.yml -f compose.neural.yml --profile local-model restart api
@@ -34,11 +36,14 @@ jobs:
             if curl -fsS http://127.0.0.1:8000/health; then break; fi
             sleep 5
           done
-          curl -fsS -H 'Content-Type: application/json' -d '{"question":"Travel reimbursement ceiling"}' http://127.0.0.1:8000/search | python3 -c 'import json,sys; assert json.load(sys.stdin)["matches"][0]["source"]=="persistence"'
+          set -o pipefail
+          curl -fsS -H 'Content-Type: application/json' -d '{"question":"Travel reimbursement ceiling"}' http://127.0.0.1:8000/search | python3 -c 'import json,sys; x=json.load(sys.stdin); assert x["matches"][0]["source"]=="persistence"; print(json.dumps({"api_restart_persistence":True,"matches":x["matches"]}))' | tee persistence.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: local-model-evaluation
-          path: evaluation.json
+          path: |
+            evaluation.json
+            persistence.json
       - if: always()
         run: docker compose -f compose.yml -f compose.neural.yml --profile local-model down -v

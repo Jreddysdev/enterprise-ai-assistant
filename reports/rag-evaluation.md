@@ -36,3 +36,25 @@ React PDF upload and a synthetic PDF browser test were added after the baseline 
 
 ## PDF browser verification
 [Run 21](https://github.com/Jreddysdev/enterprise-ai-assistant/actions/runs/50089042508) and [run 23](https://github.com/Jreddysdev/enterprise-ai-assistant/actions/runs/50089083232) passed all four jobs and all three browser scenarios, including PDF upload and retrieval. No AWS resources or paid AI APIs were used.
+
+## Corrective validation — completed
+[Local model run 2](https://github.com/Jreddysdev/enterprise-ai-assistant/actions/runs/50115251934) passed every step, including strict generation and API restart persistence. [Evaluation JSON](../evidence/neural-50115251934.json) and [persistence JSON](../evidence/persistence-50115251934.json) are extracted from the completed job logs.
+
+| Metric | Run 1 | Run 2 |
+|---|---:|---:|
+| Recall@3 | 1.0 | 1.0 |
+| MRR | 1.0 | 1.0 |
+| Expected-source citation rate | 1.0 | 1.0 |
+| Non-abstaining generative answers | 3/5 | 5/5 |
+| Extractive fallbacks | 2 | 0 |
+| Unknown question abstained | true | true |
+| Mean search + answer elapsed | 3.051 s | 4.642 s |
+| API restart persistence | skipped | passed |
+
+Run 2 per-case elapsed seconds: 5.887, 4.157, 4.239, 4.469, 4.458. All five expected sources ranked first, were cited, and all five answers were non-abstaining local-generative responses with null fallback reasons. The original strict gate passed without relaxation. The precise cause of run 1 fallback remains unknown because the original adapter lacked diagnostics.
+
+Persistence: ingested source persistence, restarted API, observed UP and retrieved the new source at rank 1 with cosine score 0.74439. This verifies API restart survival, not Qdrant restart, volume recovery or disaster recovery.
+
+[Application CI run 30](https://github.com/Jreddysdev/enterprise-ai-assistant/actions/runs/50115251727) passed all four jobs: 15 Python tests (one warning), React production build, 3 Chromium scenarios including PDF upload, and Docker smoke integration. Baseline evaluation also passed all five retrieval/citation cases and unknown abstention. No additional code fixes were required after run 2.
+
+Limitations: five known synthetic questions and one unknown question are not a general accuracy benchmark. Citation coverage is not semantic entailment or hallucination detection. Latencies combine search and answer, are not isolated inference or load percentiles. No production security, multi-tenant isolation or cloud deployment is claimed. No paid AI API or AWS resources used.

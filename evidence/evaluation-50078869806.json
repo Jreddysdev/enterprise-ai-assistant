@@ -1,0 +1,48 @@
+{
+  "cases": [
+    {
+      "question": "What token role does Prometheus require?",
+      "expected": "monitoring",
+      "rank": 1,
+      "cited": true,
+      "method": "extractive",
+      "elapsed_seconds": 0.024
+    },
+    {
+      "question": "How long are database backups retained?",
+      "expected": "backup",
+      "rank": 1,
+      "cited": true,
+      "method": "extractive",
+      "elapsed_seconds": 0.003
+    },
+    {
+      "question": "What happens for conflicting verification submissions?",
+      "expected": "verification",
+      "rank": 1,
+      "cited": true,
+      "method": "extractive",
+      "elapsed_seconds": 0.003
+    },
+    {
+      "question": "What should I validate before rolling deployment?",
+      "expected": "deployment",
+      "rank": 1,
+      "cited": true,
+      "method": "extractive",
+      "elapsed_seconds": 0.003
+    },
+    {
+      "question": "How do I close an incident?",
+      "expected": "incident",
+      "rank": 1,
+      "cited": true,
+      "method": "extractive",
+      "elapsed_seconds": 0.003
+    }
+  ],
+  "recall_at_3": 1,
+  "mrr": 1,
+  "expected_source_citation_rate": 1,
+  "unknown_abstained": true
+}

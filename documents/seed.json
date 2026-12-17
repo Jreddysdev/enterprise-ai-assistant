@@ -1,0 +1,27 @@
+[
+  {
+    "id": "verification",
+    "title": "Synthetic verification policy",
+    "text": "Synthetic verification requests must use a DEMO reference and indicate whether a document is present. Identical submissions return the existing result. Conflicting submissions return HTTP 409."
+  },
+  {
+    "id": "incident",
+    "title": "Incident response procedure",
+    "text": "Check service health, inspect error metrics, and record incident findings. Restore the known-good configuration and verify successful synthetic requests before closing the incident."
+  },
+  {
+    "id": "deployment",
+    "title": "Deployment checklist",
+    "text": "Validate Kubernetes manifests and test the service before a rolling deployment. Review readiness probes and rollback procedures before publishing images."
+  },
+  {
+    "id": "monitoring",
+    "title": "Monitoring access policy",
+    "text": "Prometheus metrics require a MONITOR role token. Missing tokens return HTTP 401 and writer tokens return HTTP 403. Rotate short-lived monitoring tokens before expiry."
+  },
+  {
+    "id": "backup",
+    "title": "Database backup policy",
+    "text": "Synthetic database backups are retained for seven days. Test restoration against a disposable database before declaring recovery readiness."
+  }
+]

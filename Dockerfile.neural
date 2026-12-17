@@ -5,6 +5,7 @@ RUN pip install --no-cache-dir torch==2.6.0 --index-url https://download.pytorch
 COPY app.py retrieval.py generation.py neural.py pdf_ingest.py ./
 COPY documents ./documents
 RUN useradd --create-home --uid 10001 assistant
+RUN mkdir -p /home/assistant/.cache/huggingface && chown -R 10001:10001 /home/assistant/.cache
 USER 10001
 ENV HF_HOME=/home/assistant/.cache/huggingface
 CMD ["uvicorn","app:app","--host","0.0.0.0","--port","8000"]
